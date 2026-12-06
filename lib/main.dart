@@ -15,12 +15,14 @@ import 'package:uts_mola/data/services/product_service.dart';
 import 'package:uts_mola/data/services/profile_service.dart';
 import 'package:uts_mola/viewmodels/login_viewmodel.dart';
 import 'package:uts_mola/viewmodels/product_detail_viewmodel.dart';
+import 'package:uts_mola/viewmodels/product_search_viewmodel.dart';
 import 'package:uts_mola/viewmodels/profile_viewmodel.dart';
 import 'package:uts_mola/viewmodels/register_viewmodel.dart';
 import 'package:uts_mola/viewmodels/splash_viewmodel.dart';
 import 'package:uts_mola/views/auth/login_view.dart';
 import 'package:uts_mola/views/auth/register_view.dart';
 import 'package:uts_mola/views/product/product_detail_view.dart';
+import 'package:uts_mola/views/product/product_search_view.dart';
 import 'package:uts_mola/views/profile/profile_view.dart';
 import 'package:uts_mola/views/splash/splash_view.dart';
 
@@ -178,6 +180,16 @@ class MyApp extends StatelessWidget {
               initialProduct: initialProduct,
             ),
             child: ProductDetailView(productId: productId),
+          ),
+        );
+      case '/product-search':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider<ProductSearchViewModel>(
+            create: (ctx) => ProductSearchViewModel(
+              productRepository: ctx.read<ProductRepository>(),
+            ),
+            child: const ProductSearchView(),
           ),
         );
       case '/user-home':
