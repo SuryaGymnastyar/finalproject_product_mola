@@ -5,17 +5,22 @@ import 'package:uts_mola/core/constants/app_constants.dart';
 import 'package:uts_mola/core/network/dio_client.dart';
 import 'package:uts_mola/core/services/local_storage_service.dart';
 import 'package:uts_mola/core/theme/app_theme.dart';
+import 'package:uts_mola/data/models/product_model.dart';
 import 'package:uts_mola/data/models/profile_model.dart';
 import 'package:uts_mola/data/repositories/auth_repository.dart';
+import 'package:uts_mola/data/repositories/product_repository.dart';
 import 'package:uts_mola/data/repositories/profile_repository.dart';
 import 'package:uts_mola/data/services/auth_service.dart';
+import 'package:uts_mola/data/services/product_service.dart';
 import 'package:uts_mola/data/services/profile_service.dart';
 import 'package:uts_mola/viewmodels/login_viewmodel.dart';
+import 'package:uts_mola/viewmodels/product_detail_viewmodel.dart';
 import 'package:uts_mola/viewmodels/profile_viewmodel.dart';
 import 'package:uts_mola/viewmodels/register_viewmodel.dart';
 import 'package:uts_mola/viewmodels/splash_viewmodel.dart';
 import 'package:uts_mola/views/auth/login_view.dart';
 import 'package:uts_mola/views/auth/register_view.dart';
+import 'package:uts_mola/views/product/product_detail_view.dart';
 import 'package:uts_mola/views/profile/profile_view.dart';
 import 'package:uts_mola/views/splash/splash_view.dart';
 
@@ -48,9 +53,18 @@ Future<void> main() async {
     profileService: profileService,
     storage: storage,
   );
+  final productService = ProductApiService(dioClient);
+  final productRepository = ProductRepository(
+    productService: productService,
+    storage: storage,
+  );
 
   runApp(
-    MyApp(authRepository: authRepository, profileRepository: profileRepository),
+    MyApp(
+      authRepository: authRepository,
+      profileRepository: profileRepository,
+      productRepository: productRepository,
+    ),
   );
 }
 
@@ -59,6 +73,7 @@ class MyApp extends StatelessWidget {
     super.key,
     required this.authRepository,
     this.profileRepository,
+    this.productRepository,
     this.splashDuration = const Duration(milliseconds: 1200),
     this.registerRedirectDelay = const Duration(seconds: 2),
   });
@@ -70,6 +85,7 @@ class MyApp extends StatelessWidget {
 
   final AuthRepository authRepository;
   final ProfileRepository? profileRepository;
+  final ProductRepository? productRepository;
   final Duration splashDuration;
   final Duration registerRedirectDelay;
 
@@ -84,10 +100,18 @@ class MyApp extends StatelessWidget {
           storage: authRepository.storage,
         );
 
+    final effectiveProductRepo =
+        productRepository ??
+        ProductRepository(
+          productService: _FallbackProductService(),
+          storage: authRepository.storage,
+        );
+
     return MultiProvider(
       providers: [
         Provider<AuthRepository>.value(value: authRepository),
         Provider<ProfileRepository>.value(value: effectiveProfileRepo),
+        Provider<ProductRepository>.value(value: effectiveProductRepo),
       ],
       child: MaterialApp(
         title: AppConstants.appName,
@@ -138,6 +162,24 @@ class MyApp extends StatelessWidget {
             child: const ProfileView(),
           ),
         );
+      case '/product-detail':
+        final args = settings.arguments;
+        final productId = args is ProductDetailArgs
+            ? args.productId
+            : (args is int ? args : 1);
+        final initialProduct =
+            args is ProductDetailArgs ? args.initialProduct : null;
+
+        return MaterialPageRoute<bool>(
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider<ProductDetailViewModel>(
+            create: (ctx) => ProductDetailViewModel(
+              productRepository: ctx.read<ProductRepository>(),
+              initialProduct: initialProduct,
+            ),
+            child: ProductDetailView(productId: productId),
+          ),
+        );
       case '/user-home':
       case '/admin-dashboard':
         return MaterialPageRoute<void>(
@@ -185,6 +227,23 @@ class _AuthFallbackProfileService implements ProfileService {
 
   @override
   Future<String> deleteAvatar() {
+    throw UnimplementedError();
+  }
+}
+
+class _FallbackProductService implements ProductService {
+  @override
+  Future<ProductModel> getProductDetail(int id) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<List<ProductModel>> searchProducts(String keyword) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String> deleteProduct(int id) {
     throw UnimplementedError();
   }
 }
