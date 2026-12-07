@@ -95,6 +95,40 @@ class _ProfileViewState extends State<ProfileView> {
     return source.isNotEmpty ? source[0].toUpperCase() : '?';
   }
 
+  Future<bool> _showConfirmDialog({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    bool isDestructive = false,
+  }) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title, style: AppTypography.subtitle),
+        content: Text(
+          message,
+          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor:
+                  isDestructive ? AppColors.error : AppColors.primary,
+            ),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+
+    return result == true;
+  }
+
   Future<({List<int> bytes, String fileName})?> _defaultPickAvatar(
     ImageSource source,
   ) async {
@@ -210,6 +244,16 @@ class _ProfileViewState extends State<ProfileView> {
       return;
     }
 
+    final shouldUpload = await _showConfirmDialog(
+      title: 'Ganti Foto Profil?',
+      message: 'Apakah Anda yakin ingin mengganti foto profil dengan foto ini?',
+      confirmLabel: 'Ya, Ganti',
+    );
+
+    if (!shouldUpload || !mounted) {
+      return;
+    }
+
     final oldUrl = vm.userProfile?.profile?.resolvedAvatarUrl;
     final success = await vm.uploadAvatar(
       bytes: picked.bytes,
@@ -233,29 +277,15 @@ class _ProfileViewState extends State<ProfileView> {
   }
 
   Future<void> _confirmAndDeleteAvatar() async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Hapus Foto Profil?', style: AppTypography.subtitle),
-        content: Text(
-          'Foto profil Anda akan dikembalikan ke inisial nama.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+    final shouldDelete = await _showConfirmDialog(
+      title: 'Hapus Foto Profil?',
+      message:
+          'Apakah Anda yakin ingin menghapus foto profil? Foto akan dikembalikan ke inisial nama.',
+      confirmLabel: 'Ya, Hapus',
+      isDestructive: true,
     );
 
-    if (shouldDelete != true || !mounted) {
+    if (!shouldDelete || !mounted) {
       return;
     }
 
@@ -316,6 +346,16 @@ class _ProfileViewState extends State<ProfileView> {
       return;
     }
 
+    final shouldSave = await _showConfirmDialog(
+      title: 'Simpan Perubahan?',
+      message: 'Apakah Anda yakin ingin menyimpan perubahan data profil ini?',
+      confirmLabel: 'Ya, Simpan',
+    );
+
+    if (!shouldSave || !mounted) {
+      return;
+    }
+
     final messenger = ScaffoldMessenger.maybeOf(context);
     final success = await vm.updateProfile(
       name: _nameController.text,
@@ -364,29 +404,15 @@ class _ProfileViewState extends State<ProfileView> {
       return;
     }
 
-    final shouldLogout = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Keluar dari Akun?', style: AppTypography.subtitle),
-        content: Text(
-          'Anda perlu login kembali untuk mengakses aplikasi.',
-          style: AppTypography.body.copyWith(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
+    final shouldLogout = await _showConfirmDialog(
+      title: 'Konfirmasi Logout',
+      message:
+          'Apakah Anda yakin ingin keluar dari akun? Anda perlu login kembali untuk mengakses aplikasi.',
+      confirmLabel: 'Ya, Keluar',
+      isDestructive: true,
     );
 
-    if (shouldLogout != true || !mounted) {
+    if (!shouldLogout || !mounted) {
       return;
     }
 
@@ -475,7 +501,6 @@ class _ProfileViewState extends State<ProfileView> {
                   const SizedBox(height: AppSpacing.md),
                 ],
 
-                // Bagian header kartu profil
                 Container(
                   padding: AppSpacing.cardPadding,
                   decoration: BoxDecoration(
@@ -555,7 +580,6 @@ class _ProfileViewState extends State<ProfileView> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // Bagian kartu informasi dan edit akun
                 Container(
                   padding: AppSpacing.cardPadding,
                   decoration: BoxDecoration(
@@ -706,18 +730,60 @@ class _ProfileViewState extends State<ProfileView> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // Bagian tombol keluar akun
-                AppButton(
-                  label: 'Keluar',
-                  variant: AppButtonVariant.secondary,
-                  icon: Icons.logout,
-                  isLoading: vm.isLoggingOut,
-                  onPressed: vm.isBusy ? null : _handleLogout,
-                ),
+                // Bagian tombol keluar akun (merah)
+                _buildLogoutButton(vm),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildLogoutButton(ProfileViewModel vm) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: vm.isBusy ? null : _handleLogout,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.error,
+          backgroundColor: AppColors.surface,
+          disabledForegroundColor: AppColors.error.withValues(alpha: 0.45),
+          side: BorderSide(
+            color: vm.isBusy
+                ? AppColors.error.withValues(alpha: 0.45)
+                : AppColors.error,
+          ),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.radiusMd,
+          ),
+          textStyle: AppTypography.button.copyWith(color: AppColors.error),
+        ),
+        child: vm.isLoggingOut
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.error),
+                ),
+              )
+            : const Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.logout, size: 18),
+                  SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text('Keluar', overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ),
       ),
     );
   }
