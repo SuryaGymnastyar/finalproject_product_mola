@@ -34,6 +34,7 @@ import 'package:uts_mola/views/product/product_detail_view.dart';
 import 'package:uts_mola/views/product/product_search_view.dart';
 import 'package:uts_mola/views/profile/profile_view.dart';
 import 'package:uts_mola/views/splash/splash_view.dart';
+import 'package:uts_mola/views/user/user_dashboard_view.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -229,7 +230,6 @@ class MyApp extends StatelessWidget {
           ),
         );
       case '/product-form':
-        // arguments: ProductModel untuk mode Edit, null untuk mode Tambah
         final product = settings.arguments is ProductModel
             ? settings.arguments as ProductModel
             : null;
@@ -251,7 +251,7 @@ class MyApp extends StatelessWidget {
               profileRepository: ctx.read<ProfileRepository>(),
               authRepository: ctx.read<AuthRepository>(),
             ),
-            child: const ProfileView(),
+            child: const UserDashboardView(),
           ),
         );
       default:
@@ -310,7 +310,6 @@ class _FallbackProductService implements ProductService {
   }
 }
 
-// Dipakai saat MyApp dibuat tanpa repository admin (misalnya di widget test)
 class _FallbackAdminProductService implements AdminProductService {
   @override
   Future<PaginatedResult<ProductModel>> getProducts({
