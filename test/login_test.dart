@@ -19,9 +19,9 @@ import 'package:uts_mola/data/repositories/auth_repository.dart';
 import 'package:uts_mola/data/services/auth_service.dart';
 import 'package:uts_mola/main.dart';
 import 'package:uts_mola/viewmodels/login_viewmodel.dart';
+import 'package:uts_mola/views/admin/admin_dashboard_view.dart';
 import 'package:uts_mola/views/auth/login_view.dart';
 import 'package:uts_mola/views/auth/register_view.dart';
-import 'package:uts_mola/views/profile/profile_view.dart';
 
 class _StubAdapter implements HttpClientAdapter {
   _StubAdapter(this.onFetch);
@@ -345,7 +345,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ProfileView), findsOneWidget);
+    // Admin sekarang diarahkan ke Dashboard Admin
+    expect(find.byType(AdminDashboardView), findsOneWidget);
     expect(storage.getRole(), UserRole.admin);
     expect(nav.canPop(), isFalse);
   });
