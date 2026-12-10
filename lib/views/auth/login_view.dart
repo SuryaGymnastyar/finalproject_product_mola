@@ -1,147 +1,196 @@
-import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import '../../viewmodels/login_viewmodel.dart';
+import 'package:uts_mola/core/state/view_state.dart';
+import 'package:uts_mola/core/theme/app_colors.dart';
+import 'package:uts_mola/core/theme/app_radius.dart';
+import 'package:uts_mola/core/theme/app_spacing.dart';
+import 'package:uts_mola/core/theme/app_typography.dart';
+import 'package:uts_mola/core/widgets/app_button.dart';
+import 'package:uts_mola/core/widgets/app_logo_mark.dart';
+import 'package:uts_mola/core/widgets/app_text_field.dart';
+import 'package:uts_mola/viewmodels/login_viewmodel.dart';
 
-class LoginView extends StatelessWidget {
+class LoginView extends StatefulWidget {
   const LoginView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => LoginViewModel(),
-      child: const _LoginBody(),
-    );
-  }
+  State<LoginView> createState() => _LoginViewState();
 }
 
-class _LoginBody extends StatefulWidget {
-  const _LoginBody();
-
-  @override
-  State<_LoginBody> createState() => _LoginBodyState();
-}
-
-class _LoginBodyState extends State<_LoginBody> {
-  static const _blue = Color(0xFF1565C0);
-  static const _white = Color(0xFFFFFFFF);
+class _LoginViewState extends State<LoginView> {
+  static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   final _formKey = GlobalKey<FormState>();
-  final _identityCtrl = TextEditingController();
-  final _passCtrl = TextEditingController();
-  bool _obscure = true;
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
 
   @override
   void dispose() {
-    _identityCtrl.dispose();
-    _passCtrl.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
-  Future<void> _submit(LoginViewModel vm) async {
-    if (!_formKey.currentState!.validate()) return;
-    final ok = await vm.login(_identityCtrl.text, _passCtrl.text);
-    if (!mounted) return;
-    if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Login berhasil')),
-      );
-      // TODO: arahkan ke halaman Profile setelah route-nya siap, contoh:
-      // Navigator.pushReplacementNamed(context, '/profile');
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(vm.errorMessage ?? 'Login gagal')),
-      );
+  Future<void> _handleSubmit() async {
+    FocusScope.of(context).unfocus();
+    final vm = context.read<LoginViewModel>();
+    vm.clearError();
+
+    if (!_formKey.currentState!.validate()) {
+      return;
     }
+
+    final isSuccess = await vm.submitLogin(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+
+    if (!mounted || !isSuccess) {
+      return;
+    }
+
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final targetRoute = vm.targetRoute ?? '/user-home';
+    final successMessage = vm.successMessage ?? 'Login berhasil.';
+
+    navigator.pushNamedAndRemoveUntil(targetRoute, (_) => false);
+    messenger?.showSnackBar(SnackBar(content: Text(successMessage)));
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<LoginViewModel>();
+    final isLoading = vm.isLoading;
+
     return Scaffold(
-      backgroundColor: _white,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpacing.screenPadding,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(Icons.shopping_bag_rounded,
-                        size: 72, color: _blue),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Selamat Datang',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: _blue,
-                      ),
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Bagian header login
+                  const Center(child: AppLogoMark(size: 64)),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Selamat Datang',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.heading1,
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    'Silakan masuk untuk melanjutkan.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.textSecondary,
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Silakan login untuk melanjutkan',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0x8A000000)),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Bagian kartu formulir login
+                  Container(
+                    padding: AppSpacing.cardPadding,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: AppRadius.radiusLg,
+                      border: Border.all(color: AppColors.borderSubtle),
                     ),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      controller: _identityCtrl,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: _dec('Email', Icons.person_outline),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Wajib diisi'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _passCtrl,
-                      obscureText: _obscure,
-                      decoration: _dec('Password', Icons.lock_outline).copyWith(
-                        suffixIcon: IconButton(
-                          icon: Icon(_obscure
-                              ? Icons.visibility_off
-                              : Icons.visibility),
-                          onPressed: () =>
-                              setState(() => _obscure = !_obscure),
-                        ),
-                      ),
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? 'Wajib diisi' : null,
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      height: 50,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _blue,
-                          foregroundColor: _white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (vm.viewState == ViewState.error &&
+                              vm.errorMessage != null) ...[
+                            _ErrorBanner(message: vm.errorMessage!),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
+                          AppTextField(
+                            label: 'Email',
+                            controller: _emailController,
+                            focusNode: _emailFocus,
+                            hintText: 'nama@email.com',
+                            prefixIcon: Icons.email_outlined,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            enabled: !isLoading,
+                            autofillHints: const [AutofillHints.email],
+                            onFieldSubmitted: (_) =>
+                                _passwordFocus.requestFocus(),
+                            validator: (value) {
+                              final trimmed = value?.trim() ?? '';
+                              if (trimmed.isEmpty) {
+                                return 'Email wajib diisi';
+                              }
+                              if (!_emailPattern.hasMatch(trimmed)) {
+                                return 'Format email tidak valid';
+                              }
+                              return null;
+                            },
                           ),
-                        ),
-                        onPressed: vm.isLoading ? null : () => _submit(vm),
-                        child: vm.isLoading
-                            ? const SizedBox(
-                                height: 22,
-                                width: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                  color: _white,
-                                ),
-                              )
-                            : const Text('Login',
-                                style: TextStyle(fontSize: 16)),
+                          const SizedBox(height: AppSpacing.md),
+                          AppTextField(
+                            label: 'Password',
+                            controller: _passwordController,
+                            focusNode: _passwordFocus,
+                            hintText: 'Masukkan password Anda',
+                            prefixIcon: Icons.lock_outline,
+                            obscureText: true,
+                            showPasswordToggle: true,
+                            textInputAction: TextInputAction.done,
+                            enabled: !isLoading,
+                            autofillHints: const [AutofillHints.password],
+                            onFieldSubmitted: (_) => _handleSubmit(),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Password wajib diisi';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          AppButton(
+                            label: 'Masuk',
+                            isLoading: isLoading,
+                            onPressed: _handleSubmit,
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+
+                  // Bagian tautan menuju halaman daftar akun
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.xxs,
+                    children: [
+                      Text('Belum punya akun?', style: AppTypography.body),
+                      AppButton(
+                        label: 'Daftar di sini',
+                        variant: AppButtonVariant.text,
+                        fullWidth: false,
+                        onPressed: isLoading
+                            ? null
+                            : () {
+                                Navigator.of(context).pushNamed('/register');
+                              },
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -149,14 +198,35 @@ class _LoginBodyState extends State<_LoginBody> {
       ),
     );
   }
+}
 
-  InputDecoration _dec(String label, IconData icon) => InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, color: _blue),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _blue, width: 2),
-        ),
-      );
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.errorSoft,
+        borderRadius: AppRadius.radiusMd,
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

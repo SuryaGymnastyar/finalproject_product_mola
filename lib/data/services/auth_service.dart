@@ -1,34 +1,123 @@
 import 'package:dio/dio.dart';
-import '../models/login_response.dart';
+import 'package:uts_mola/core/constants/api_constants.dart';
+import 'package:uts_mola/core/network/api_exception.dart';
+import 'package:uts_mola/core/network/dio_client.dart';
+import 'package:uts_mola/data/models/auth_response_model.dart';
+import 'package:uts_mola/data/models/profile_model.dart';
 
-class AuthService {
-  // TODO: ganti sesuai Postman (BASE_URL dan api-key)
-  static const String baseUrl = 'ISI_BASE_URL_DI_SINI';
-  static const String apiKey = 'ISI_API_KEY_DI_SINI';
-  // TODO: ganti 'email' jadi 'username' kalau body Postman pakai username
-  static const String loginField = 'email';
+abstract interface class AuthService {
+  Future<LoginResponseModel> login({
+    required String email,
+    required String password,
+  });
 
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: baseUrl,
-    connectTimeout: const Duration(seconds: 15),
-    receiveTimeout: const Duration(seconds: 15),
-    headers: {'Accept': 'application/json', 'api-key': apiKey},
-  ));
+  Future<RegisterResponseModel> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String passwordConfirmation,
+  });
 
-  Future<LoginResponse> login(String identity, String password) async {
-    try {
-      final res = await _dio.post('/api/login',
-          data: {loginField: identity, 'password': password});
-      return LoginResponse.fromJson(Map<String, dynamic>.from(res.data));
-    } on DioException catch (e) {
-      if (e.type == DioExceptionType.connectionError ||
-          e.type == DioExceptionType.connectionTimeout) {
-        throw Exception('Tidak ada koneksi internet');
-      }
-      final msg = e.response?.data is Map
-          ? (e.response!.data['message'] ?? 'Login gagal')
-          : 'Login gagal';
-      throw Exception(msg.toString());
+  Future<UserProfileModel> getProfile();
+
+  Future<String> logout();
+}
+
+class AuthApiService implements AuthService {
+  AuthApiService(this._dioClient);
+
+  final DioClient _dioClient;
+
+  @override
+  Future<LoginResponseModel> login({
+    required String email,
+    required String password,
+  }) async {
+    final response = await _dioClient.post(
+      ApiConstants.login,
+      data: {
+        'email': email,
+        'password': password,
+      },
+      options: Options(extra: {ApiConstants.skipAuthRedirectKey: true}),
+    );
+
+    final body = response.data;
+    if (body is Map<String, dynamic>) {
+      return LoginResponseModel.fromJson(body);
     }
+
+    throw const ApiException(
+      type: ApiExceptionType.unknown,
+      message: 'Format respons login dari server tidak sesuai.',
+    );
+  }
+
+  @override
+  Future<RegisterResponseModel> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final response = await _dioClient.post(
+      ApiConstants.register,
+      data: {
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      },
+      options: Options(extra: {ApiConstants.skipAuthRedirectKey: true}),
+    );
+
+    final body = response.data;
+    if (body is Map<String, dynamic>) {
+      return RegisterResponseModel.fromJson(body);
+    }
+
+    throw const ApiException(
+      type: ApiExceptionType.unknown,
+      message: 'Format respons registrasi dari server tidak sesuai.',
+    );
+  }
+
+  @override
+  Future<UserProfileModel> getProfile() async {
+    final response = await _dioClient.get(
+      ApiConstants.profile,
+      options: Options(extra: {ApiConstants.skipAuthRedirectKey: true}),
+    );
+
+    final body = response.data;
+    if (body is Map<String, dynamic>) {
+      return UserProfileModel.fromJson(body);
+    }
+
+    throw const ApiException(
+      type: ApiExceptionType.unknown,
+      message: 'Format data profil dari server tidak sesuai.',
+    );
+  }
+
+  @override
+  Future<String> logout() async {
+    final response = await _dioClient.post(
+      ApiConstants.logout,
+      options: Options(extra: {ApiConstants.skipAuthRedirectKey: true}),
+    );
+
+    final body = response.data;
+    if (body is Map<String, dynamic>) {
+      final message = body['message']?.toString().trim();
+      if (message != null && message.isNotEmpty) {
+        return message;
+      }
+    }
+
+    return 'Logout berhasil.';
   }
 }
