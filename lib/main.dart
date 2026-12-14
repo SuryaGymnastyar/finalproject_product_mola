@@ -5,26 +5,36 @@ import 'package:uts_mola/core/constants/app_constants.dart';
 import 'package:uts_mola/core/network/dio_client.dart';
 import 'package:uts_mola/core/services/local_storage_service.dart';
 import 'package:uts_mola/core/theme/app_theme.dart';
+import 'package:uts_mola/data/models/category_model.dart';
+import 'package:uts_mola/data/models/pagination_model.dart';
+import 'package:uts_mola/data/models/product_form_data.dart';
 import 'package:uts_mola/data/models/product_model.dart';
 import 'package:uts_mola/data/models/profile_model.dart';
+import 'package:uts_mola/data/repositories/admin_product_repository.dart';
 import 'package:uts_mola/data/repositories/auth_repository.dart';
 import 'package:uts_mola/data/repositories/product_repository.dart';
 import 'package:uts_mola/data/repositories/profile_repository.dart';
+import 'package:uts_mola/data/services/admin_product_service.dart';
 import 'package:uts_mola/data/services/auth_service.dart';
 import 'package:uts_mola/data/services/product_service.dart';
 import 'package:uts_mola/data/services/profile_service.dart';
+import 'package:uts_mola/viewmodels/admin_dashboard_viewmodel.dart';
 import 'package:uts_mola/viewmodels/login_viewmodel.dart';
 import 'package:uts_mola/viewmodels/product_detail_viewmodel.dart';
+import 'package:uts_mola/viewmodels/product_form_viewmodel.dart';
 import 'package:uts_mola/viewmodels/product_search_viewmodel.dart';
 import 'package:uts_mola/viewmodels/profile_viewmodel.dart';
 import 'package:uts_mola/viewmodels/register_viewmodel.dart';
 import 'package:uts_mola/viewmodels/splash_viewmodel.dart';
+import 'package:uts_mola/views/admin/admin_dashboard_view.dart';
+import 'package:uts_mola/views/admin/product_form_view.dart';
 import 'package:uts_mola/views/auth/login_view.dart';
 import 'package:uts_mola/views/auth/register_view.dart';
 import 'package:uts_mola/views/product/product_detail_view.dart';
 import 'package:uts_mola/views/product/product_search_view.dart';
 import 'package:uts_mola/views/profile/profile_view.dart';
 import 'package:uts_mola/views/splash/splash_view.dart';
+import 'package:uts_mola/views/user/user_dashboard_view.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -61,11 +71,17 @@ Future<void> main() async {
     storage: storage,
   );
 
+  final adminProductRepository = AdminProductRepository(
+    service: AdminProductApiService(dioClient),
+    storage: storage,
+  );
+
   runApp(
     MyApp(
       authRepository: authRepository,
       profileRepository: profileRepository,
       productRepository: productRepository,
+      adminProductRepository: adminProductRepository,
     ),
   );
 }
@@ -76,6 +92,7 @@ class MyApp extends StatelessWidget {
     required this.authRepository,
     this.profileRepository,
     this.productRepository,
+    this.adminProductRepository,
     this.splashDuration = const Duration(milliseconds: 1200),
     this.registerRedirectDelay = const Duration(seconds: 2),
   });
@@ -88,6 +105,7 @@ class MyApp extends StatelessWidget {
   final AuthRepository authRepository;
   final ProfileRepository? profileRepository;
   final ProductRepository? productRepository;
+  final AdminProductRepository? adminProductRepository;
   final Duration splashDuration;
   final Duration registerRedirectDelay;
 
@@ -109,11 +127,21 @@ class MyApp extends StatelessWidget {
           storage: authRepository.storage,
         );
 
+    final effectiveAdminProductRepo =
+        adminProductRepository ??
+        AdminProductRepository(
+          service: _FallbackAdminProductService(),
+          storage: authRepository.storage,
+        );
+
     return MultiProvider(
       providers: [
         Provider<AuthRepository>.value(value: authRepository),
         Provider<ProfileRepository>.value(value: effectiveProfileRepo),
         Provider<ProductRepository>.value(value: effectiveProductRepo),
+        Provider<AdminProductRepository>.value(
+          value: effectiveAdminProductRepo,
+        ),
       ],
       child: MaterialApp(
         title: AppConstants.appName,
@@ -192,8 +220,30 @@ class MyApp extends StatelessWidget {
             child: const ProductSearchView(),
           ),
         );
-      case '/user-home':
       case '/admin-dashboard':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider<AdminDashboardViewModel>(
+            create: (ctx) =>
+                AdminDashboardViewModel(ctx.read<AdminProductRepository>()),
+            child: const AdminDashboardView(),
+          ),
+        );
+      case '/product-form':
+        final product = settings.arguments is ProductModel
+            ? settings.arguments as ProductModel
+            : null;
+        return MaterialPageRoute<Object?>(
+          settings: settings,
+          builder: (_) => ChangeNotifierProvider<ProductFormViewModel>(
+            create: (ctx) => ProductFormViewModel(
+              repository: ctx.read<AdminProductRepository>(),
+              initialProduct: product,
+            ),
+            child: const ProductFormView(),
+          ),
+        );
+      case '/user-home':
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => ChangeNotifierProvider<ProfileViewModel>(
@@ -201,7 +251,7 @@ class MyApp extends StatelessWidget {
               profileRepository: ctx.read<ProfileRepository>(),
               authRepository: ctx.read<AuthRepository>(),
             ),
-            child: const ProfileView(),
+            child: const UserDashboardView(),
           ),
         );
       default:
@@ -251,6 +301,44 @@ class _FallbackProductService implements ProductService {
 
   @override
   Future<List<ProductModel>> searchProducts(String keyword) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String> deleteProduct(int id) {
+    throw UnimplementedError();
+  }
+}
+
+class _FallbackAdminProductService implements AdminProductService {
+  @override
+  Future<PaginatedResult<ProductModel>> getProducts({
+    int page = 1,
+    String? search,
+    int? categoryId,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<List<CategoryModel>> getCategories() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ProductModel?> createProduct(
+    ProductFormData data, {
+    PickedImageData? image,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ProductModel?> updateProduct(
+    int id,
+    ProductFormData data, {
+    PickedImageData? image,
+  }) {
     throw UnimplementedError();
   }
 
