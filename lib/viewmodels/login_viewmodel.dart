@@ -41,7 +41,9 @@ class LoginViewModel extends ChangeNotifier {
         password: password,
       );
 
-      _targetRoute = '/dashboard';
+      _targetRoute = result.role == UserRole.admin
+          ? '/admin-dashboard'
+          : '/user-home';
       _successMessage = result.message;
       _viewState = ViewState.success;
       _safeNotify();

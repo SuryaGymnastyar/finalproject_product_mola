@@ -9,6 +9,7 @@ import 'package:uts_mola/core/theme/app_spacing.dart';
 import 'package:uts_mola/core/theme/app_typography.dart';
 import 'package:uts_mola/core/widgets/app_button.dart';
 import 'package:uts_mola/core/widgets/app_text_field.dart';
+import 'package:uts_mola/core/widgets/lottie_state_view.dart';
 import 'package:uts_mola/core/widgets/product_image.dart';
 import 'package:uts_mola/data/models/product_form_data.dart';
 import 'package:uts_mola/viewmodels/product_form_viewmodel.dart';
@@ -63,7 +64,10 @@ class _ProductFormViewState extends State<ProductFormView> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<ProductFormViewModel>().loadCategories();
+        final vm = context.read<ProductFormViewModel>();
+        if (vm.isAdmin) {
+          vm.loadCategories();
+        }
       }
     });
   }
@@ -190,23 +194,26 @@ class _ProductFormViewState extends State<ProductFormView> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Lottie.asset(
-              AppConstants.lottieSuccess,
-              width: _successAnimationSize,
-              height: _successAnimationSize,
-              repeat: false,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              message,
-              style: AppTypography.subtitle,
-              textAlign: TextAlign.center,
-            ),
-          ],
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Lottie.asset(
+                AppConstants.lottieSuccess,
+                width: _successAnimationSize,
+                height: _successAnimationSize,
+                repeat: false,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                message,
+                style: AppTypography.subtitle,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -219,6 +226,24 @@ class _ProductFormViewState extends State<ProductFormView> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ProductFormViewModel>();
+
+    if (!vm.isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Akses Ditolak')),
+        body: LottieStateView(
+          assetPath: AppConstants.lottieErrorOffline,
+          title: 'Akses Khusus Admin',
+          description:
+              'Halaman kelola produk hanya dapat dibuka oleh akun Admin.',
+          actionLabel: 'Kembali ke Dashboard',
+          onAction: () => Navigator.of(context).pushNamedAndRemoveUntil(
+            '/user-home',
+            (_) => false,
+          ),
+          repeat: false,
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,

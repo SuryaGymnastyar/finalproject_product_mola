@@ -243,7 +243,7 @@ void main() {
     expect(await f1, isTrue);
     expect(await f2, isFalse);
     expect(vm.viewState, ViewState.success);
-    expect(vm.targetRoute, '/dashboard');
+    expect(vm.targetRoute, '/user-home');
 
     // Error 401
     fake.loginCompleter = null;

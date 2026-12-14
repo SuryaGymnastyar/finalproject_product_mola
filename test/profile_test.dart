@@ -537,6 +537,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(saveBtn);
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Ya, Simpan'));
+    await tester.pumpAndSettle();
 
     expect(fakeProfile.lastUpdatePayload?['name'], 'Budi Wijaya');
     expect(fakeProfile.lastUpdatePayload?['address'], 'Jl. Diponegoro No. 20');
@@ -549,6 +551,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Pilih dari Galeri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Ya, Ganti'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(fakeProfile.lastUploadedFileName, 'avatar_baru.png');
@@ -560,7 +564,7 @@ void main() {
 
     await tester.tap(find.text('Hapus Foto Profil'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
+    await tester.tap(find.widgetWithText(TextButton, 'Ya, Hapus'));
     await tester.pumpAndSettle();
     expect(fakeProfile.deleteAvatarCalls, 1);
 
@@ -576,7 +580,7 @@ void main() {
     await tester.tap(logoutBtn);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(TextButton, 'Keluar'));
+    await tester.tap(find.widgetWithText(TextButton, 'Ya, Keluar'));
     await tester.pumpAndSettle();
 
     expect(fakeAuth.logoutCalls, 1);

@@ -1,3 +1,5 @@
+import 'package:uts_mola/core/constants/api_constants.dart';
+
 class CategoryModel {
   const CategoryModel({
     required this.id,
@@ -5,6 +7,7 @@ class CategoryModel {
     required this.slug,
     this.description,
     this.image,
+    this.imageUrl,
     this.isActive = true,
     this.productsCount,
     this.createdAt,
@@ -16,10 +19,37 @@ class CategoryModel {
   final String slug;
   final String? description;
   final String? image;
+  final String? imageUrl;
   final bool isActive;
   final int? productsCount;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  String? get resolvedImageUrl {
+    final full = imageUrl?.trim() ?? '';
+    if (full.isNotEmpty) {
+      return full;
+    }
+    final relative = image?.trim() ?? '';
+    if (relative.isEmpty) {
+      return null;
+    }
+    if (relative.startsWith('http://') || relative.startsWith('https://')) {
+      return relative;
+    }
+    var cleanPath = relative.startsWith('/') ? relative.substring(1) : relative;
+    if (cleanPath.startsWith('storage/')) {
+      cleanPath = cleanPath.substring('storage/'.length);
+    }
+    return '${ApiConstants.storageBaseUrl}/$cleanPath';
+  }
+
+  bool get isSvgImage {
+    final url = resolvedImageUrl;
+    if (url == null) return false;
+    final path = Uri.tryParse(url)?.path ?? url;
+    return path.toLowerCase().endsWith('.svg');
+  }
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
     return CategoryModel(
@@ -28,6 +58,7 @@ class CategoryModel {
       slug: json['slug']?.toString() ?? '',
       description: json['description']?.toString(),
       image: json['image']?.toString(),
+      imageUrl: json['image_url']?.toString(),
       isActive: _parseBool(json['is_active'], fallback: true),
       productsCount: _parseInt(json['products_count']),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
@@ -42,10 +73,11 @@ class CategoryModel {
       'slug': slug,
       'description': description,
       'image': image,
+      'image_url': ?imageUrl,
       'is_active': isActive,
-      if (productsCount != null) 'products_count': productsCount,
-      if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
-      if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
+      'products_count': ?productsCount,
+      'created_at': ?createdAt?.toIso8601String(),
+      'updated_at': ?updatedAt?.toIso8601String(),
     };
   }
 

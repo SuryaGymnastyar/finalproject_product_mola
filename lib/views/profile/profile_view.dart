@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +11,7 @@ import 'package:uts_mola/core/theme/app_typography.dart';
 import 'package:uts_mola/core/widgets/app_button.dart';
 import 'package:uts_mola/core/widgets/app_text_field.dart';
 import 'package:uts_mola/core/widgets/lottie_state_view.dart';
+import 'package:uts_mola/core/widgets/web_network_image.dart';
 import 'package:uts_mola/data/models/profile_model.dart';
 import 'package:uts_mola/data/models/user_role.dart';
 import 'package:uts_mola/viewmodels/profile_viewmodel.dart';
@@ -478,7 +480,6 @@ class _ProfileViewState extends State<ProfileView> {
 
     final isAdmin = data.user.role == UserRole.admin;
     final avatarUrl = data.profile?.resolvedAvatarUrl;
-    debugPrint('Isi variabel avatarUrl: $avatarUrl');
     final initial = _initialName(data);
     final fieldsEnabled = _isEditing && !vm.isBusy;
 
@@ -514,7 +515,7 @@ class _ProfileViewState extends State<ProfileView> {
                         alignment: Alignment.bottomRight,
                         children: [
                           _buildAvatarWidget(
-                            avatarUrl: "https://mola.forloop.my.id/storage/avatars/21cYWmanSa4d5GYkRsrGsJ1gKogZBiNQRMyezRBy.png",
+                            avatarUrl: avatarUrl,
                             initial: initial,
                             isUpdating: vm.isUpdatingAvatar,
                           ),
@@ -793,14 +794,23 @@ class _ProfileViewState extends State<ProfileView> {
     required String initial,
     required bool isUpdating,
   }) {
-    debugPrint('Isi variabel avatarUrl: $avatarUrl');
     return SizedBox(
       width: 80,
       height: 80,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (avatarUrl != null)
+          if (avatarUrl != null && kIsWeb)
+            buildWebNetworkImage(
+                  url: avatarUrl,
+                  width: 80,
+                  height: 80,
+                  fit: BoxFit.cover,
+                  isCircle: true,
+                  placeholder: _buildInitialAvatar(initial),
+                ) ??
+                _buildInitialAvatar(initial)
+          else if (avatarUrl != null)
             ClipOval(
               child: Image.network(
                 avatarUrl,

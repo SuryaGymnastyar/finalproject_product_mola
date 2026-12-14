@@ -6,6 +6,7 @@ import 'package:uts_mola/core/theme/app_colors.dart';
 import 'package:uts_mola/core/theme/app_radius.dart';
 import 'package:uts_mola/core/theme/app_spacing.dart';
 import 'package:uts_mola/core/theme/app_typography.dart';
+import 'package:uts_mola/core/utils/currency_formatter.dart';
 import 'package:uts_mola/core/widgets/lottie_state_view.dart';
 import 'package:uts_mola/core/widgets/product_image.dart';
 import 'package:uts_mola/data/models/product_model.dart';
@@ -28,22 +29,10 @@ class _ProductSearchViewState extends State<ProductSearchView> {
     super.dispose();
   }
 
-  String _formatRupiah(double value) {
-    final intVal = value.round();
-    final str = intVal.toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < str.length; i++) {
-      if (i > 0 && (str.length - i) % 3 == 0) {
-        buffer.write('.');
-      }
-      buffer.write(str[i]);
-    }
-    return 'Rp $buffer';
-  }
-
   Future<void> _openDetail(ProductModel product) async {
     FocusScope.of(context).unfocus();
-    final deleted = await Navigator.of(context).pushNamed(
+    final vm = context.read<ProductSearchViewModel>();
+    final result = await Navigator.of(context).pushNamed<Object?>(
       '/product-detail',
       arguments: ProductDetailArgs(
         productId: product.id,
@@ -51,8 +40,11 @@ class _ProductSearchViewState extends State<ProductSearchView> {
       ),
     );
 
-    if (deleted == true && mounted) {
-      context.read<ProductSearchViewModel>().removeProductById(product.id);
+    if (!mounted) return;
+    if (result == true) {
+      vm.removeProductById(product.id);
+    } else if (result is ProductModel && result.id > 0) {
+      vm.updateProductLocal(result);
     }
   }
 
@@ -214,7 +206,7 @@ class _ProductSearchViewState extends State<ProductSearchView> {
             final product = vm.results[index];
             return _ProductSearchCard(
               product: product,
-              formattedPrice: _formatRupiah(product.price),
+              formattedPrice: CurrencyFormatter.rupiah(product.price),
               onTap: () => _openDetail(product),
             );
           },
@@ -304,9 +296,13 @@ class _ProductSearchCard extends StatelessWidget {
                           ),
                           const SizedBox(width: AppSpacing.xs),
                         ],
-                        Text(
-                          product.sku,
-                          style: AppTypography.caption,
+                        Flexible(
+                          child: Text(
+                            product.sku,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption,
+                          ),
                         ),
                       ],
                     ),

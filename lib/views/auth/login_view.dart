@@ -56,7 +56,7 @@ class _LoginViewState extends State<LoginView> {
 
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final targetRoute = vm.targetRoute ?? '/dashboard';
+    final targetRoute = vm.targetRoute ?? '/user-home';
     final successMessage = vm.successMessage ?? 'Login berhasil.';
 
     navigator.pushNamedAndRemoveUntil(targetRoute, (_) => false);

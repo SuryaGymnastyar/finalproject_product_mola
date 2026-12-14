@@ -87,6 +87,17 @@ class ProductSearchViewModel extends ChangeNotifier {
     _safeNotify();
   }
 
+  void updateProductLocal(ProductModel updated) {
+    final index = _results.indexWhere((item) => item.id == updated.id);
+    if (index < 0) {
+      return;
+    }
+    final next = List<ProductModel>.from(_results);
+    next[index] = updated;
+    _results = next;
+    _safeNotify();
+  }
+
   Future<void> _executeSearch(String keyword) async {
     final requestId = ++_requestSequence;
     _viewState = ViewState.loading;

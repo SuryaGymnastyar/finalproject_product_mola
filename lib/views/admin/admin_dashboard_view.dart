@@ -86,15 +86,18 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
 
   Future<void> _openDetail(ProductModel product) async {
     final vm = context.read<AdminDashboardViewModel>();
-    final deleted = await Navigator.of(context).pushNamed<bool>(
+    final result = await Navigator.of(context).pushNamed<Object?>(
       '/product-detail',
       arguments: ProductDetailArgs(
         productId: product.id,
         initialProduct: product,
       ),
     );
-    if (deleted == true && mounted) {
+    if (!mounted) return;
+    if (result == true) {
       vm.removeLocal(product.id);
+    } else if (result is ProductModel && result.id > 0) {
+      vm.upsertProduct(result);
     }
   }
 
@@ -130,6 +133,24 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
     }
   }
 
+  Future<void> _openCategories() async {
+    final vm = context.read<AdminDashboardViewModel>();
+    await Navigator.of(context).pushNamed('/admin-categories');
+    if (mounted) {
+      await vm.loadCategories();
+    }
+  }
+
+  void _scrollToTop() {
+    if (_scrollController.hasClients && _scrollController.offset > 0) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AdminDashboardViewModel>();
@@ -152,18 +173,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Dashboard Admin'),
-        actions: [
-          IconButton(
-            tooltip: 'Profil',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => Navigator.of(context).pushNamed('/profile'),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah'),
+        automaticallyImplyLeading: false,
       ),
       body: Column(
         children: [
@@ -187,6 +197,12 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
             ),
           Expanded(child: _buildContent(vm)),
         ],
+      ),
+      bottomNavigationBar: _AdminBottomNavBar(
+        onProductsTap: _scrollToTop,
+        onCategoriesTap: _openCategories,
+        onAddTap: () => _openForm(),
+        onProfileTap: () => Navigator.of(context).pushNamed('/profile'),
       ),
     );
   }
@@ -535,6 +551,141 @@ class _Badge extends StatelessWidget {
       child: Text(
         label,
         style: AppTypography.caption.copyWith(color: foreground),
+      ),
+    );
+  }
+}
+
+class _AdminBottomNavBar extends StatelessWidget {
+  const _AdminBottomNavBar({
+    required this.onProductsTap,
+    required this.onCategoriesTap,
+    required this.onAddTap,
+    required this.onProfileTap,
+  });
+
+  final VoidCallback onProductsTap;
+  final VoidCallback onCategoriesTap;
+  final VoidCallback onAddTap;
+  final VoidCallback onProfileTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        height: 78,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.bottomCenter,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 60,
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(
+                    top: BorderSide(color: AppColors.borderSubtle),
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 60,
+                    child: _NavTabItem(
+                      icon: Icons.inventory_2,
+                      label: 'Produk',
+                      isActive: true,
+                      onTap: onProductsTap,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: SizedBox(
+                    height: 60,
+                    child: _NavTabItem(
+                      icon: Icons.add_rounded,
+                      label: 'Tambah Produk',
+                      isActive: false,
+                      onTap: onAddTap,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: SizedBox(
+                    height: 60,
+                    child: _NavTabItem(
+                      icon: Icons.category_outlined,
+                      label: 'Kategori',
+                      isActive: false,
+                      onTap: onCategoriesTap,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: SizedBox(
+                    height: 60,
+                    child: _NavTabItem(
+                      icon: Icons.person_outline_rounded,
+                      label: 'Profil',
+                      isActive: false,
+                      onTap: onProfileTap,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavTabItem extends StatelessWidget {
+  const _NavTabItem({
+    required this.icon,
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isActive ? AppColors.primary : AppColors.textSecondary;
+
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.caption.copyWith(
+                color: color,
+                fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

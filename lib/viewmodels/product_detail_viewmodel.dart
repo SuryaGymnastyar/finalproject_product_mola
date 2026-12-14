@@ -113,6 +113,14 @@ class ProductDetailViewModel extends ChangeNotifier {
     _safeNotify();
   }
 
+  void updateProductLocal(ProductModel updated) {
+    _product = updated;
+    _viewState = ViewState.success;
+    _errorMessage = null;
+    _actionErrorMessage = null;
+    _safeNotify();
+  }
+
   void _handleLoadFailure(String message) {
     _isRefreshing = false;
     if (_product != null) {

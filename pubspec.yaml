@@ -38,6 +38,7 @@ dependencies:
   lottie: ^3.8.2
   image_picker: ^1.2.4
   flutter_svg: ^2.5.1
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

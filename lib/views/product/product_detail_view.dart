@@ -6,6 +6,7 @@ import 'package:uts_mola/core/theme/app_colors.dart';
 import 'package:uts_mola/core/theme/app_radius.dart';
 import 'package:uts_mola/core/theme/app_spacing.dart';
 import 'package:uts_mola/core/theme/app_typography.dart';
+import 'package:uts_mola/core/utils/currency_formatter.dart';
 import 'package:uts_mola/core/widgets/app_button.dart';
 import 'package:uts_mola/core/widgets/lottie_state_view.dart';
 import 'package:uts_mola/core/widgets/product_image.dart';
@@ -37,6 +38,8 @@ class ProductDetailView extends StatefulWidget {
 }
 
 class _ProductDetailViewState extends State<ProductDetailView> {
+  ProductModel? _editedProduct;
+
   @override
   void initState() {
     super.initState();
@@ -47,19 +50,6 @@ class _ProductDetailViewState extends State<ProductDetailView> {
             );
       }
     });
-  }
-
-  String _formatRupiah(double value) {
-    final intVal = value.round();
-    final str = intVal.toString();
-    final buffer = StringBuffer();
-    for (var i = 0; i < str.length; i++) {
-      if (i > 0 && (str.length - i) % 3 == 0) {
-        buffer.write('.');
-      }
-      buffer.write(str[i]);
-    }
-    return 'Rp $buffer';
   }
 
   String _formatWeight(double weightInGrams) {
@@ -120,17 +110,31 @@ class _ProductDetailViewState extends State<ProductDetailView> {
     }
   }
 
-  void _handleEdit(ProductModel product) {
+  Future<void> _handleEdit(ProductModel product) async {
     if (widget.onEditProduct != null) {
       widget.onEditProduct!(product);
       return;
     }
 
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text('Form Edit Produk (${product.name}) siap dihubungkan.'),
-      ),
+    final vm = context.read<ProductDetailViewModel>();
+    final result = await Navigator.of(context).pushNamed<Object?>(
+      '/product-form',
+      arguments: product,
     );
+
+    if (!mounted || result == null) {
+      return;
+    }
+
+    if (result is ProductModel && result.id > 0) {
+      vm.updateProductLocal(result);
+      setState(() => _editedProduct = result);
+    } else if (result == true || result is ProductModel) {
+      await vm.loadProductDetail(widget.productId, isRefresh: true);
+      if (mounted) {
+        setState(() => _editedProduct = vm.product);
+      }
+    }
   }
 
   @override
@@ -138,11 +142,18 @@ class _ProductDetailViewState extends State<ProductDetailView> {
     final vm = context.watch<ProductDetailViewModel>();
     final product = vm.product;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Detail Produk')),
-      body: SafeArea(
-        child: _buildBody(vm, product),
+    return PopScope<Object?>(
+      canPop: _editedProduct == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        Navigator.of(context).pop<Object?>(_editedProduct);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(title: const Text('Detail Produk')),
+        body: SafeArea(
+          child: _buildBody(vm, product),
+        ),
       ),
     );
   }
@@ -250,7 +261,7 @@ class _ProductDetailViewState extends State<ProductDetailView> {
                       Text(product.name, style: AppTypography.heading2),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        _formatRupiah(product.price),
+                        CurrencyFormatter.rupiah(product.price),
                         style: AppTypography.heading2.copyWith(
                           color: AppColors.primary,
                         ),
@@ -416,7 +427,15 @@ class _SpecRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: AppTypography.caption),
-        Text(value, style: AppTypography.bodyMedium),
+        const SizedBox(width: AppSpacing.md),
+        Flexible(
+          child: Text(
+            value,
+            style: AppTypography.bodyMedium,
+            textAlign: TextAlign.right,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }

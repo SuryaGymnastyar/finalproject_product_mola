@@ -51,7 +51,7 @@ class AdminProductApiService implements AdminProductService {
       queryParameters: {
         'page': page,
         if (keyword.isNotEmpty) 'search': keyword,
-        if (categoryId != null) 'category_id': categoryId,
+        'category_id': ?categoryId,
       },
     );
 

@@ -56,6 +56,13 @@ class AdminDashboardViewModel extends ChangeNotifier {
   Future<void> loadCategories() async {
     try {
       _categories = await _repository.getCategories();
+      if (_categories.isNotEmpty &&
+          _selectedCategoryId != null &&
+          !_categories.any((c) => c.id == _selectedCategoryId)) {
+        _selectedCategoryId = null;
+        await loadFirstPage(showLoading: false);
+        return;
+      }
       _safeNotify();
     } catch (_) {
       _categories = const [];

@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uts_mola/core/constants/api_constants.dart';
 import 'package:uts_mola/core/theme/app_colors.dart';
+import 'package:uts_mola/core/widgets/web_network_image.dart';
 import 'package:uts_mola/data/models/product_model.dart';
 
 class ProductImage extends StatelessWidget {
@@ -44,6 +46,15 @@ class ProductImage extends StatelessWidget {
     Widget content;
     if (url == null) {
       content = _buildPlaceholder();
+    } else if (kIsWeb) {
+      content = buildWebNetworkImage(
+            url: url,
+            width: width,
+            height: height,
+            fit: fit,
+            placeholder: _buildPlaceholder(),
+          ) ??
+          _buildPlaceholder();
     } else if (product.isSvgImage) {
       content = SvgPicture.network(
         url,

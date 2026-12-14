@@ -7,11 +7,11 @@ import 'package:uts_mola/data/repositories/admin_product_repository.dart';
 
 class ProductFormViewModel extends ChangeNotifier {
   ProductFormViewModel({
-    required AdminProductRepository repository,
+    required this.repository,
     this.initialProduct,
-  }) : _repository = repository;
+  });
 
-  final AdminProductRepository _repository;
+  final AdminProductRepository repository;
   final ProductModel? initialProduct;
 
   static const int maxImageBytes = 2 * 1024 * 1024;
@@ -28,6 +28,7 @@ class ProductFormViewModel extends ChangeNotifier {
   String? _successMessage;
   bool _isDisposed = false;
 
+  bool get isAdmin => repository.isAdmin;
   bool get isEditMode => initialProduct != null;
   List<CategoryModel> get categories => _categories;
   bool get isLoadingCategories => _isLoadingCategories;
@@ -40,12 +41,15 @@ class ProductFormViewModel extends ChangeNotifier {
   String? get successMessage => _successMessage;
 
   Future<void> loadCategories() async {
+    if (!isAdmin) {
+      return;
+    }
     _isLoadingCategories = true;
     _categoryError = null;
     _safeNotify();
 
     try {
-      _categories = await _repository.getCategories();
+      _categories = await repository.getCategories();
       if (_categories.isEmpty) {
         _categoryError = 'Belum ada kategori. Tambahkan kategori terlebih dahulu.';
       }
@@ -83,6 +87,11 @@ class ProductFormViewModel extends ChangeNotifier {
   }
 
   Future<bool> submit(ProductFormData data) async {
+    if (!isAdmin) {
+      _errorMessage = 'Akses ditolak. Fitur ini khusus Admin.';
+      _safeNotify();
+      return false;
+    }
     if (_isSubmitting) return false;
 
     _isSubmitting = true;
@@ -92,12 +101,12 @@ class ProductFormViewModel extends ChangeNotifier {
 
     try {
       _savedProduct = isEditMode
-          ? await _repository.updateProduct(
+          ? await repository.updateProduct(
               initialProduct!.id,
               data,
               image: _pickedImage,
             )
-          : await _repository.createProduct(data, image: _pickedImage);
+          : await repository.createProduct(data, image: _pickedImage);
       _successMessage = isEditMode
           ? 'Produk berhasil diperbarui.'
           : 'Produk berhasil ditambahkan.';
